@@ -1,122 +1,111 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { Suspense, lazy, useState } from 'react'
+import { Plus } from 'lucide-react'
+import Sidebar from './components/Sidebar.jsx'
+import Topbar from './components/Topbar.jsx'
+import AddTransactionModal from './components/AddTransactionModal.jsx'
+import Welcome from './pages/Welcome.jsx'
+import { FinanceProvider } from './context/FinanceContext.jsx'
+import { useFinance } from './context/useFinance.js'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
+const Transactions = lazy(() => import('./pages/Transactions.jsx'))
+const Wallets = lazy(() => import('./pages/Wallets.jsx'))
+const Budgets = lazy(() => import('./pages/Budgets.jsx'))
+const Analytics = lazy(() => import('./pages/Analytics.jsx'))
+const Goals = lazy(() => import('./pages/Goals.jsx'))
+const Settings = lazy(() => import('./pages/Settings.jsx'))
+
+const pageTitles = {
+  Dashboard: ['Overview', 'Your financial overview'],
+  Transactions: ['Activity', 'All your transactions in one place'],
+  Wallets: ['Your accounts', 'A clear view of where your money lives'],
+  Budgets: ['Plan with purpose', 'Keep your spending on track'],
+  Analytics: ['The big picture', 'Understand your money habits'],
+  'Savings Goals': ['Future you says thanks', 'Small steps, meaningful progress'],
+  Settings: ['Your preferences', 'Make FinTrack work for you'],
+}
+
+function AppContent() {
+  const [welcomeVisible, setWelcomeVisible] = useState(true)
+  const [page, setPage] = useState('Dashboard')
+  const [modalOpen, setModalOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [period, setPeriod] = useState('This year')
+  const [toast, setToast] = useState('')
+  const { addTransaction } = useFinance()
+  const [eyebrow, subtitle] = pageTitles[page]
+
+  function notify(message) {
+    setToast(message)
+    window.setTimeout(() => setToast(''), 2800)
+  }
+
+  function saveTransaction(transaction) {
+    const saved = addTransaction(transaction)
+    setModalOpen(false)
+    notify(saved
+      ? 'Transaction added and saved in this browser'
+      : 'Transaction added for this session, but could not be saved in browser storage')
+  }
+
+  if (welcomeVisible) {
+    return <Welcome onEnterDemo={() => setWelcomeVisible(false)} />
+  }
+
+  const pageProps = { onAddTransaction: () => setModalOpen(true), onNavigate: setPage, search, period, notify }
+  const views = {
+    Dashboard: <Dashboard {...pageProps} />,
+    Transactions: <Transactions {...pageProps} />,
+    Wallets: <Wallets {...pageProps} />,
+    Budgets: <Budgets {...pageProps} />,
+    Analytics: <Analytics {...pageProps} />,
+    'Savings Goals': <Goals {...pageProps} />,
+    Settings: <Settings {...pageProps} />,
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="app-shell">
+      <Sidebar
+        activePage={page}
+        onNavigate={(nextPage) => { setPage(nextPage); setMobileNavOpen(false) }}
+        mobileOpen={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+      />
+      <div className="main-shell">
+        <Topbar
+          page={page}
+          eyebrow={eyebrow}
+          subtitle={subtitle}
+          search={search}
+          onSearch={setSearch}
+          period={period}
+          onPeriodChange={setPeriod}
+          onAddTransaction={() => setModalOpen(true)}
+          onMenuClick={() => setMobileNavOpen((open) => !open)}
+          onNavigate={setPage}
+          onExitDemo={() => { setPage('Dashboard'); setWelcomeVisible(true) }}
+        />
+        <main className="page-content" key={page}>
+          <Suspense fallback={<div className="page-loading" role="status">Getting your finances ready…</div>}>
+            {views[page]}
+          </Suspense>
+        </main>
+      </div>
+      <button className="mobile-add" type="button" onClick={() => setModalOpen(true)} aria-label="Add transaction">
+        <Plus size={22} />
+      </button>
+      {modalOpen && <AddTransactionModal onClose={() => setModalOpen(false)} onSave={saveTransaction} />}
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </div>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <FinanceProvider>
+      <AppContent />
+    </FinanceProvider>
+  )
+}

@@ -1,16 +1,23 @@
-# React + Vite
+# FinTrack
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A responsive personal finance dashboard built with React, Vite, Recharts, Lucide React, and custom CSS.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm install
+npm run dev
+```
 
-## React Compiler
+Vite prints the local URL when the development server starts. To create a production build, run `npm run build`; use `npm run lint` to check the source.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Demo behavior
 
-## Expanding the ESLint configuration
+- The welcome screen includes sign-in and sign-up forms for the future authentication flow. Authentication is not connected; form details are neither sent nor saved.
+- Choose **Explore the demo** to open the dashboard. Dashboard data is illustrative and is not connected to a bank or backend.
+- Transactions added in the demo are stored in browser `localStorage`.
+- Demo transaction data is kept separately in `src/data/demoData.js`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Backend preparation
+
+`src/services/api.js` exports a configured Axios client. Set `VITE_API_BASE_URL` to the future API base URL; it defaults to `/api`. No backend requests are currently made by the demo UI.
