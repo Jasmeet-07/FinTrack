@@ -447,6 +447,16 @@
 .welcome-primary:hover { transform: translateY(-1px); background: #c9f889; }
 .welcome-secondary { color: #bac4b9; border-color: #313a32; background: #151a16; }
 .welcome-secondary:hover { border-color: #526349; background: #1a211b; }
+.welcome-demo-hint { display: flex; align-items: center; gap: 9px; max-width: 425px; margin-top: 12px; padding: 9px 10px; border: 1px solid #2e382c; border-radius: 9px; background: #141a14; }
+.demo-hint-icon { display: grid; place-items: center; width: 27px; height: 27px; flex: 0 0 auto; border-radius: 8px; color: #c3dc9f; background: #283322; }
+.welcome-demo-hint > span:nth-child(2) { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.welcome-demo-hint small { color: #8d9b84; font-size: 7px; font-weight: 700; letter-spacing: .8px; }
+.welcome-demo-hint strong { overflow-wrap: anywhere; color: #d3ddce; font-size: 8px; font-weight: 500; }
+.welcome-demo-hint strong i { padding: 0 2px; color: #788575; font-style: normal; }
+.welcome-demo-hint > button { display: inline-flex; align-items: center; gap: 4px; padding: 5px 0 5px 5px; border: 0; color: var(--lime); background: transparent; font-size: 8px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.welcome-demo-hint > button:hover { color: #d2f6aa; }
+.welcome-demo-entry { display: inline-flex; align-items: center; gap: 5px; margin-top: 9px; padding: 0; border: 0; color: #8d998d; background: transparent; font-size: 8px; cursor: pointer; }
+.welcome-demo-entry:hover { color: #c7d7bb; }
 .welcome-reassurance { display: flex; align-items: center; gap: 7px; margin-top: 18px; color: #858f85; font-size: 9px; }
 .welcome-reassurance i { width: 3px; height: 3px; margin: 0 3px; border-radius: 50%; background: #59645a; }
 .reassurance-check { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #b7ef68; background: #263221; }
@@ -534,6 +544,12 @@
 .auth-submit { width: 100%; min-height: 40px; margin-top: 2px; }
 .auth-notice { display: flex; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid #425238; border-radius: 8px; color: #c8d7b9; background: #212a1e; font-size: 9px; line-height: 1.5; }
 .auth-notice svg { flex: 0 0 auto; margin-top: 1px; color: var(--lime); }
+.demo-credentials { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 13px; padding: 10px; border: 1px solid #35412e; border-radius: 9px; background: #1c231a; }
+.demo-credentials > div { display: grid; gap: 5px; min-width: 0; }
+.demo-credentials > div > span { color: #91a183; font-size: 7px; font-weight: 700; letter-spacing: .75px; }
+.demo-credentials code { overflow-wrap: anywhere; color: #dce8d1; font: 9px Consolas, monospace; }
+.demo-credentials > button { grid-column: span 2; min-height: 29px; border: 1px solid #46583a; border-radius: 7px; color: #cae7a5; background: #263221; font-size: 8px; cursor: pointer; }
+.demo-credentials > button:hover { background: #303e29; }
 .auth-switch { margin: 16px 0 0; color: #8e998e; text-align: center; font-size: 9px; }
 .auth-switch button { padding: 0; border: 0; color: var(--lime); background: transparent; font-size: inherit; font-weight: 600; cursor: pointer; }
 .auth-demo-link { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; margin-top: 13px; padding: 10px; border: 1px solid #303832; border-radius: 8px; color: #c1cbbd; background: #1d231e; font-size: 9px; cursor: pointer; }
@@ -738,6 +754,8 @@
   .welcome-lede { font-size: 11px; }
   .welcome-hero-actions { align-items: stretch; flex-direction: column; gap: 8px; }
   .welcome-primary, .welcome-secondary { min-height: 41px; }
+  .welcome-demo-hint { max-width: none; }
+  .welcome-demo-hint strong { font-size: 7px; }
   .welcome-reassurance { flex-wrap: wrap; font-size: 8px; }
   .welcome-feature-pills { margin-top: 18px; }
   .welcome-visual { min-height: 342px; margin: 3px -5px 0; }

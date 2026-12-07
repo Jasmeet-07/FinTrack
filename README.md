@@ -13,7 +13,8 @@ Vite prints the local URL when the development server starts. To create a produc
 
 ## Demo behavior
 
-- The welcome screen includes sign-in and sign-up forms for the future authentication flow. Authentication is not connected; form details are neither sent nor saved.
+- The welcome screen includes a client-side public demo login: ID `demo@fintrack.app`, password `FinTrackDemo2026!`. These are demo-only credentials, not a real account.
+- Sign-up is a UI preview only. There is no backend authentication, and user-entered credentials are not sent or saved.
 - Choose **Explore the demo** to open the dashboard. Dashboard data is illustrative and is not connected to a bank or backend.
 - Transactions added in the demo are stored in browser `localStorage`.
 - Demo transaction data is kept separately in `src/data/demoData.js`.

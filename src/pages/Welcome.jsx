@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, CircleCheck, Fingerprint, LockKeyhole, Plus, Sparkles, Wallet, X } from 'lucide-react'
+import { demoCredentials } from '../data/demoCredentials.js'
 
 function Brand() {
   return (
@@ -10,8 +11,10 @@ function Brand() {
   )
 }
 
-function AuthDialog({ mode, onClose, onModeChange, onEnterDemo }) {
+function AuthDialog({ mode, initialDemoCredentials, onClose, onModeChange, onEnterDemo }) {
   const [notice, setNotice] = useState('')
+  const [email, setEmail] = useState(initialDemoCredentials ? demoCredentials.email : '')
+  const [password, setPassword] = useState(initialDemoCredentials ? demoCredentials.password : '')
   const isSignup = mode === 'signup'
 
   useEffect(() => {
@@ -25,7 +28,22 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo }) {
   function handleSubmit(event) {
     event.preventDefault()
     event.currentTarget.reset()
-    setNotice('Authentication is not connected in this demo, and your details were not saved. You can explore FinTrack without an account.')
+    setEmail('')
+    setPassword('')
+    if (!isSignup && email.trim().toLowerCase() === demoCredentials.email && password === demoCredentials.password) {
+      onEnterDemo()
+      return
+    }
+    setNotice(isSignup
+      ? 'Account creation is not connected yet. Use the public demo login to explore the dashboard.'
+      : 'Those details do not match the public demo login. Check the credentials below and try again.')
+  }
+
+  function changeMode(nextMode) {
+    setEmail('')
+    setPassword('')
+    setNotice('')
+    onModeChange(nextMode)
   }
 
   return (
@@ -38,13 +56,14 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo }) {
         <p className="auth-intro">{isSignup ? 'Your money story starts with a few details.' : 'Sign in to pick up where you left off.'}</p>
         <form className="auth-form" onSubmit={handleSubmit}>
           {isSignup && <label>Your name<input name="name" type="text" autoComplete="name" placeholder="Jordan Davis" required /></label>}
-          <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
-          <label>Password<input name="password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} placeholder={isSignup ? 'At least 8 characters' : 'Enter your password'} minLength={isSignup ? 8 : 1} required /></label>
+          <label>Email / demo ID<input name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+          <label>Password<input name="password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} placeholder={isSignup ? 'At least 8 characters' : 'Enter your password'} minLength={isSignup ? 8 : 1} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
           {!isSignup && <span className="auth-hint">Forgot your password? Password recovery isn't available in this demo.</span>}
           <button className="welcome-primary auth-submit" type="submit">{isSignup ? 'Create account' : 'Sign in'}<ArrowRight size={16} /></button>
         </form>
         {notice && <div className="auth-notice" role="status"><LockKeyhole size={15} /><span>{notice}</span></div>}
-        <p className="auth-switch">{isSignup ? 'Already have an account?' : 'New to FinTrack?'} <button onClick={() => { setNotice(''); onModeChange(isSignup ? 'signin' : 'signup') }}>{isSignup ? 'Sign in' : 'Create an account'}</button></p>
+        {!isSignup && <div className="demo-credentials"><div><span>PUBLIC DEMO ID</span><code>{demoCredentials.email}</code></div><div><span>DEMO PASSWORD</span><code>{demoCredentials.password}</code></div><button onClick={() => { setEmail(demoCredentials.email); setPassword(demoCredentials.password); setNotice('Demo login details filled in. Select Sign in to continue.') }}>Use demo credentials</button></div>}
+        <p className="auth-switch">{isSignup ? 'Already have an account?' : 'New to FinTrack?'} <button onClick={() => changeMode(isSignup ? 'signin' : 'signup')}>{isSignup ? 'Sign in' : 'Create an account'}</button></p>
         <button className="auth-demo-link" onClick={onEnterDemo}>Explore the demo instead <ArrowRight size={14} /></button>
         <p className="auth-privacy"><LockKeyhole size={12} /> No credentials are sent or stored in this demo.</p>
       </section>
@@ -54,6 +73,13 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo }) {
 
 export default function Welcome({ onEnterDemo }) {
   const [authMode, setAuthMode] = useState('')
+  const [prefillDemo, setPrefillDemo] = useState(false)
+
+  function openSignIn(useDemoCredentials = false) {
+    setPrefillDemo(useDemoCredentials)
+    setAuthMode('signin')
+  }
+
   return (
     <main className="welcome-page">
       <header className="welcome-nav">
@@ -63,7 +89,7 @@ export default function Welcome({ onEnterDemo }) {
           <a href="#privacy">Your privacy</a>
         </nav>
         <div className="welcome-nav-actions">
-          <button className="welcome-signin" onClick={() => setAuthMode('signin')}>Sign in</button>
+          <button className="welcome-signin" onClick={() => openSignIn()}>Sign in</button>
           <button className="welcome-signup" onClick={() => setAuthMode('signup')}>Get started <ArrowRight size={14} /></button>
         </div>
       </header>
@@ -75,8 +101,10 @@ export default function Welcome({ onEnterDemo }) {
           <p className="welcome-lede">A little more clarity. A lot less money stress. Meet the personal finance space that helps you make sense of today and plan for what matters next.</p>
           <div className="welcome-hero-actions">
             <button className="welcome-primary" onClick={() => setAuthMode('signup')}>Create your free account <ArrowRight size={16} /></button>
-            <button className="welcome-secondary" onClick={onEnterDemo}>Explore the demo <ArrowUpRight size={15} /></button>
+            <button className="welcome-secondary" onClick={() => openSignIn()}>Sign in <ArrowRight size={15} /></button>
           </div>
+          <div className="welcome-demo-hint"><span className="demo-hint-icon"><Sparkles size={14} /></span><span><small>PUBLIC DEMO LOGIN</small><strong>{demoCredentials.email} <i>/</i> {demoCredentials.password}</strong></span><button onClick={() => openSignIn(true)}>Use demo login <ArrowRight size={13} /></button></div>
+          <button className="welcome-demo-entry" onClick={onEnterDemo}>Or explore the dashboard without signing in <ArrowUpRight size={13} /></button>
           <div className="welcome-reassurance"><span className="reassurance-check"><Check size={12} /></span> No bank connection needed <i /> Just a clearer picture</div>
           <div className="welcome-feature-pills"><span><Check size={11} />Budgets</span><span><Check size={11} />Spending insights</span><span><Check size={11} />Savings goals</span></div>
         </div>
@@ -114,7 +142,7 @@ export default function Welcome({ onEnterDemo }) {
       </section>
 
       <footer className="welcome-footer"><Brand /><span>Made for a more mindful money life.</span><button onClick={() => setAuthMode('signup')}>Start with FinTrack <Plus size={14} /></button></footer>
-      {authMode && <AuthDialog mode={authMode} onClose={() => setAuthMode('')} onModeChange={setAuthMode} onEnterDemo={onEnterDemo} />}
+      {authMode && <AuthDialog key={authMode} mode={authMode} initialDemoCredentials={prefillDemo} onClose={() => setAuthMode('')} onModeChange={setAuthMode} onEnterDemo={onEnterDemo} />}
     </main>
   )
 }

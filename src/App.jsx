@@ -50,8 +50,13 @@ function AppContent() {
       : 'Transaction added for this session, but could not be saved in browser storage')
   }
 
+  function enterDemo() {
+    setWelcomeVisible(false)
+    notify('You are viewing FinTrack with illustrative demo data.')
+  }
+
   if (welcomeVisible) {
-    return <Welcome onEnterDemo={() => setWelcomeVisible(false)} />
+    return <Welcome onEnterDemo={enterDemo} />
   }
 
   const pageProps = { onAddTransaction: () => setModalOpen(true), onNavigate: setPage, search, period, notify }

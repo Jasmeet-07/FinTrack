@@ -9,7 +9,7 @@ function loadTransactions() {
     const saved = window.localStorage.getItem(STORAGE_KEY)
     if (!saved) return initialTransactions
     const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : initialTransactions
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialTransactions
   } catch (error) {
     console.error('Unable to load saved demo transactions:', error)
     return initialTransactions
