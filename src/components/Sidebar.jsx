@@ -12,7 +12,10 @@ const links = [
   { label: 'Savings Goals', icon: Target },
 ]
 
-export default function Sidebar({ activePage, onNavigate, mobileOpen, onClose }) {
+export default function Sidebar({ activePage, onNavigate, mobileOpen, onClose, user }) {
+  const displayName = user?.fullName || 'Jordan Davis'
+  const displayEmail = user?.email || user?.mobileNumber || 'jordan@email.com'
+  const initials = displayName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
   return (
     <>
       {mobileOpen && <button className="sidebar-backdrop" onClick={onClose} aria-label="Close navigation" />}
@@ -48,8 +51,8 @@ export default function Sidebar({ activePage, onNavigate, mobileOpen, onClose })
           </button>
         </nav>
         <button className="sidebar-profile" onClick={() => onNavigate('Settings')}>
-          <div className="avatar avatar-small">JD</div>
-          <div className="profile-copy"><strong>Jordan Davis</strong><small>jordan@email.com</small></div>
+          <div className="avatar avatar-small">{initials}</div>
+          <div className="profile-copy"><strong>{displayName}</strong><small>{displayEmail}</small></div>
           <LogOut size={16} className="profile-more" />
         </button>
         <div className="sidebar-footer"><CreditCard size={13} /> Your data stays yours</div>

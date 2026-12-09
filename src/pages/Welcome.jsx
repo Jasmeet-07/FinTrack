@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Check, CircleCheck, Fingerprint, LockKeyhole, Plus, Sparkles, Wallet, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, CircleCheck, Eye, EyeOff, Fingerprint, LockKeyhole, Plus, Sparkles, Wallet, X } from 'lucide-react'
 import { demoCredentials } from '../data/demoCredentials.js'
+import api from '../services/api.js'
 
 function Brand() {
   return (
@@ -11,11 +12,27 @@ function Brand() {
   )
 }
 
-function AuthDialog({ mode, initialDemoCredentials, onClose, onModeChange, onEnterDemo }) {
+function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated }) {
   const [notice, setNotice] = useState('')
-  const [email, setEmail] = useState(initialDemoCredentials ? demoCredentials.email : '')
-  const [password, setPassword] = useState(initialDemoCredentials ? demoCredentials.password : '')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [identifier, setIdentifier] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [mobile, setMobile] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
+  const [showPassword, setShowPassword] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [verificationCode, setVerificationCode] = useState('')
+  const [resetCode, setResetCode] = useState('')
+  const [pendingVerification, setPendingVerification] = useState(null)
   const isSignup = mode === 'signup'
+  const isVerify = mode === 'verify'
+  const isForgot = mode === 'forgot'
+  const isReset = mode === 'reset'
 
   useEffect(() => {
     function closeOnEscape(event) {
@@ -25,53 +42,134 @@ function AuthDialog({ mode, initialDemoCredentials, onClose, onModeChange, onEnt
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
 
-  function handleSubmit(event) {
-    event.preventDefault()
-    event.currentTarget.reset()
-    setEmail('')
-    setPassword('')
-    if (!isSignup && email.trim().toLowerCase() === demoCredentials.email && password === demoCredentials.password) {
-      onEnterDemo()
-      return
+  useEffect(() => {
+    if (import.meta.env.VITE_MOCK_VERIFICATION === 'true') return
+    if (mode !== 'signin' || !import.meta.env.VITE_TURNSTILE_SITE_KEY) return
+    let widgetId
+    let cancelled = false
+    const container = document.getElementById('turnstile-widget')
+    if (container) container.replaceChildren()
+    const renderWidget = () => {
+      if (cancelled || !container || widgetId || !window.turnstile) return
+      container.replaceChildren()
+      widgetId = window.turnstile.render(container, {
+        sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+        callback: setCaptchaToken,
+        'expired-callback': () => setCaptchaToken(''),
+        'error-callback': () => setCaptchaToken(''),
+      })
     }
-    setNotice(isSignup
-      ? 'Account creation is not connected yet. Use the public demo login to explore the dashboard.'
-      : 'Those details do not match the public demo login. Check the credentials below and try again.')
-  }
+    const existing = document.getElementById('turnstile-script')
+    if (existing && window.turnstile) renderWidget()
+    else if (existing) existing.addEventListener('load', renderWidget)
+    else {
+      const script = document.createElement('script')
+      script.id = 'turnstile-script'
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
+      script.async = true
+      script.onload = renderWidget
+      document.head.appendChild(script)
+    }
+    return () => {
+      cancelled = true
+      if (widgetId && window.turnstile?.remove) window.turnstile.remove(widgetId)
+    }
+  }, [mode])
 
   function changeMode(nextMode) {
-    setEmail('')
-    setPassword('')
     setNotice('')
+    setError('')
     onModeChange(nextMode)
   }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setNotice('')
+    setError('')
+    setLoading(true)
+    try {
+      if (isSignup) {
+        if (!email.trim() && !mobile.trim()) throw new Error('Provide an email address or mobile number.')
+        if (password !== confirmPassword) throw new Error('Passwords do not match.')
+        const { data } = await api.post('/auth/register', {
+          fullName, email, mobile, countryCode: '+91', password, confirmPassword, termsAccepted,
+        })
+        setPendingVerification({ email: Boolean(data.verification.email), mobile: Boolean(data.verification.mobile), mockMode: data.verification.mockMode })
+        onModeChange('verify')
+      } else if (isVerify) {
+        if (pendingVerification?.email) await api.post('/auth/verify-email', { email, code: verificationCode })
+        else await api.post('/auth/verify-mobile', { mobile: mobile.startsWith('+91') ? mobile : `+91${mobile}`, code: verificationCode })
+        setNotice('Contact verified. You can now sign in.')
+        setTimeout(() => changeMode('signin'), 700)
+      } else if (isForgot) {
+        await api.post('/auth/forgot-password', { identifier })
+        setNotice('If the account exists, reset instructions were sent.')
+        setTimeout(() => changeMode('reset'), 700)
+      } else if (isReset) {
+        await api.post('/auth/reset-password', { identifier, code: resetCode, password })
+        setNotice('Password reset successfully.')
+        setTimeout(() => changeMode('signin'), 700)
+      } else {
+        if (!captchaToken && import.meta.env.VITE_TURNSTILE_SITE_KEY) throw new Error('Complete the CAPTCHA verification.')
+        const { data } = await api.post('/auth/login', { identifier, password, captchaToken, rememberMe })
+        onAuthenticated(data.user)
+      }
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || requestError.message || 'Unable to complete the request.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const passwordField = (name, value, setValue, placeholder, required = true) => (
+    <label>Password<div className="auth-password">
+      <input name={name} type={showPassword ? 'text' : 'password'} autoComplete={isSignup || isReset ? 'new-password' : 'current-password'} placeholder={placeholder} value={value} onChange={(event) => setValue(event.target.value)} required={required} />
+      <button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+    </div></label>
+  )
 
   return (
     <div className="welcome-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="welcome-auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-        <button className="welcome-modal-close" onClick={onClose} aria-label="Close sign in"><X size={18} /></button>
+        <button className="welcome-modal-close" onClick={onClose} aria-label="Close authentication dialog"><X size={18} /></button>
         <div className="auth-brand"><Brand /></div>
-        <span className="auth-kicker">{isSignup ? 'A FRESH START' : 'GOOD TO HAVE YOU BACK'}</span>
-        <h2 id="auth-title">{isSignup ? 'Create your account' : 'Welcome back'}</h2>
-        <p className="auth-intro">{isSignup ? 'Your money story starts with a few details.' : 'Sign in to pick up where you left off.'}</p>
+        <span className="auth-kicker">{isSignup ? 'A FRESH START' : 'SECURE ACCOUNT ACCESS'}</span>
+        <h2 id="auth-title">{isSignup ? 'Create Your FinTrack Account' : isVerify ? 'Verify your account' : isForgot ? 'Forgot password?' : isReset ? 'Reset your password' : 'Welcome Back'}</h2>
+        <p className="auth-intro">{isSignup ? 'Start managing your money smarter.' : isVerify ? 'Enter the 6-digit verification code.' : isForgot ? 'Request a secure password reset code.' : isReset ? 'Enter the reset code and choose a strong password.' : 'Take control of your finances. Sign in to continue.'}</p>
         <form className="auth-form" onSubmit={handleSubmit}>
-          {isSignup && <label>Your name<input name="name" type="text" autoComplete="name" placeholder="Jordan Davis" required /></label>}
-          <label>Email / demo ID<input name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
-          <label>Password<input name="password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} placeholder={isSignup ? 'At least 8 characters' : 'Enter your password'} minLength={isSignup ? 8 : 1} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
-          {!isSignup && <span className="auth-hint">Forgot your password? Password recovery isn't available in this demo.</span>}
-          <button className="welcome-primary auth-submit" type="submit">{isSignup ? 'Create account' : 'Sign in'}<ArrowRight size={16} /></button>
+          {isSignup && <label>Full name<input name="name" type="text" autoComplete="name" placeholder="Jordan Davis" value={fullName} onChange={(event) => setFullName(event.target.value)} required /></label>}
+          {isSignup && <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@gmail.com" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
+          {isSignup && <label>Mobile number<div className="auth-mobile-row"><select aria-label="Country code" defaultValue="+91"><option value="+91">+91</option></select><input name="mobile" type="tel" inputMode="tel" placeholder="98765 43210" value={mobile} onChange={(event) => setMobile(event.target.value)} /></div></label>}
+          {!isSignup && !isVerify && (isForgot || isReset) && <label>Email or mobile number<input name="identifier" type="text" autoComplete="username" placeholder="you@example.com or +91..." value={identifier} onChange={(event) => setIdentifier(event.target.value)} required /></label>}
+          {!isSignup && !isVerify && !isForgot && !isReset && <label>Email or mobile number<input name="identifier" type="text" autoComplete="username" placeholder="you@example.com or +91..." value={identifier} onChange={(event) => setIdentifier(event.target.value)} required /></label>}
+          {isReset && <label>Reset code<input name="code" type="text" inputMode="numeric" maxLength={6} pattern="[0-9]{6}" placeholder="6-digit code" value={resetCode} onChange={(event) => setResetCode(event.target.value)} required /></label>}
+          {isVerify && <label>Verification code<input name="code" type="text" inputMode="numeric" maxLength={6} pattern="[0-9]{6}" placeholder="6-digit code" value={verificationCode} onChange={(event) => setVerificationCode(event.target.value)} required /></label>}
+          {isSignup && passwordField('password', password, setPassword, 'At least 8 characters')}
+          {isSignup && <label>Confirm password<div className="auth-password"><input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Repeat your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required /><button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label="Toggle password visibility">{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button></div></label>}
+          {mode === 'signin' && passwordField('password', password, setPassword, 'Enter your password')}
+          {isReset && passwordField('password', password, setPassword, 'Create a strong password')}
+          {mode === 'signin' && <div className="auth-options"><label className="auth-checkbox"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} /> Remember me</label><button type="button" onClick={() => changeMode('forgot')}>Forgot password?</button></div>}
+          {isSignup && <label className="auth-checkbox"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> I agree to the Terms and Conditions</label>}
+          {mode === 'signin' && (import.meta.env.VITE_MOCK_VERIFICATION === 'true'
+            ? <label className="auth-checkbox auth-mock-captcha"><input type="checkbox" checked={Boolean(captchaToken)} onChange={(event) => setCaptchaToken(event.target.checked ? 'mock-turnstile-token' : '')} required /> Development CAPTCHA bypass enabled</label>
+            : (import.meta.env.VITE_TURNSTILE_SITE_KEY
+              ? <div id="turnstile-widget" className="turnstile-widget" />
+              : <div className="auth-demo-captcha">Turnstile site key is not configured.</div>))}
+          <button className="welcome-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : isSignup ? 'Create Account' : isVerify ? 'Verify account' : isForgot ? 'Send reset code' : isReset ? 'Reset password' : 'Sign In'}<ArrowRight size={16} /></button>
         </form>
+        {error && <div className="auth-error" role="alert"><LockKeyhole size={15} /><span>{error}</span></div>}
         {notice && <div className="auth-notice" role="status"><LockKeyhole size={15} /><span>{notice}</span></div>}
-        {!isSignup && <div className="demo-credentials"><div><span>PUBLIC DEMO ID</span><code>{demoCredentials.email}</code></div><div><span>DEMO PASSWORD</span><code>{demoCredentials.password}</code></div><button onClick={() => { setEmail(demoCredentials.email); setPassword(demoCredentials.password); setNotice('Demo login details filled in. Select Sign in to continue.') }}>Use demo credentials</button></div>}
-        <p className="auth-switch">{isSignup ? 'Already have an account?' : 'New to FinTrack?'} <button onClick={() => changeMode(isSignup ? 'signin' : 'signup')}>{isSignup ? 'Sign in' : 'Create an account'}</button></p>
+        {isVerify && pendingVerification?.mockMode && <div className="auth-notice">Local mock verification is enabled. Check the backend console for the code.</div>}
+        {!isSignup && mode === 'signin' && <div className="demo-credentials"><div><span>PUBLIC DEMO ID</span><code>{demoCredentials.email}</code></div><div><span>DEMO PASSWORD</span><code>{demoCredentials.password}</code></div><button type="button" onClick={() => { setIdentifier(demoCredentials.email); setPassword(demoCredentials.password); setNotice('Demo credentials filled in. Sign in to continue.') }}>Use demo credentials</button></div>}
+        <p className="auth-switch">{isSignup ? 'Already have an account?' : 'New to FinTrack?'} <button type="button" onClick={() => changeMode(isSignup ? 'signin' : 'signup')}>{isSignup ? 'Sign in' : 'Create an account'}</button></p>
         <button className="auth-demo-link" onClick={onEnterDemo}>Explore the demo instead <ArrowRight size={14} /></button>
-        <p className="auth-privacy"><LockKeyhole size={12} /> No credentials are sent or stored in this demo.</p>
+        <p className="auth-privacy"><LockKeyhole size={12} /> Your credentials are sent securely to FinTrack.</p>
       </section>
     </div>
   )
 }
 
-export default function Welcome({ onEnterDemo }) {
+export default function Welcome({ onEnterDemo, onAuthenticated }) {
   const [authMode, setAuthMode] = useState('')
   const [prefillDemo, setPrefillDemo] = useState(false)
 
@@ -142,7 +240,7 @@ export default function Welcome({ onEnterDemo }) {
       </section>
 
       <footer className="welcome-footer"><Brand /><span>Made for a more mindful money life.</span><button onClick={() => setAuthMode('signup')}>Start with FinTrack <Plus size={14} /></button></footer>
-      {authMode && <AuthDialog key={authMode} mode={authMode} initialDemoCredentials={prefillDemo} onClose={() => setAuthMode('')} onModeChange={setAuthMode} onEnterDemo={onEnterDemo} />}
+      {authMode && <AuthDialog key={authMode} mode={authMode} onClose={() => setAuthMode('')} onModeChange={setAuthMode} onEnterDemo={onEnterDemo} onAuthenticated={onAuthenticated} />}
     </main>
   )
 }

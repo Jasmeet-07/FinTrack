@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import Sidebar from './components/Sidebar.jsx'
 import Topbar from './components/Topbar.jsx'
@@ -6,6 +6,7 @@ import AddTransactionModal from './components/AddTransactionModal.jsx'
 import Welcome from './pages/Welcome.jsx'
 import { FinanceProvider } from './context/FinanceContext.jsx'
 import { useFinance } from './context/useFinance.js'
+import api from './services/api.js'
 import './App.css'
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
@@ -28,6 +29,7 @@ const pageTitles = {
 
 function AppContent() {
   const [welcomeVisible, setWelcomeVisible] = useState(true)
+  const [authenticatedUser, setAuthenticatedUser] = useState(null)
   const [page, setPage] = useState('Dashboard')
   const [modalOpen, setModalOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -36,6 +38,15 @@ function AppContent() {
   const [toast, setToast] = useState('')
   const { addTransaction } = useFinance()
   const [eyebrow, subtitle] = pageTitles[page]
+
+  useEffect(() => {
+    api.get('/auth/me')
+      .then(({ data }) => {
+        setAuthenticatedUser(data.user)
+        setWelcomeVisible(false)
+      })
+      .catch(() => {})
+  }, [])
 
   function notify(message) {
     setToast(message)
@@ -51,12 +62,28 @@ function AppContent() {
   }
 
   function enterDemo() {
+    setAuthenticatedUser(null)
     setWelcomeVisible(false)
     notify('You are viewing FinTrack with illustrative demo data.')
   }
 
+  function enterAuthenticatedDashboard(user) {
+    setAuthenticatedUser(user)
+    setWelcomeVisible(false)
+    notify(`Welcome back, ${user.fullName}.`)
+  }
+
+  async function exitDashboard() {
+    if (authenticatedUser) {
+      try { await api.post('/auth/logout') } catch {}
+    }
+    setAuthenticatedUser(null)
+    setPage('Dashboard')
+    setWelcomeVisible(true)
+  }
+
   if (welcomeVisible) {
-    return <Welcome onEnterDemo={enterDemo} />
+    return <Welcome onEnterDemo={enterDemo} onAuthenticated={enterAuthenticatedDashboard} />
   }
 
   const pageProps = { onAddTransaction: () => setModalOpen(true), onNavigate: setPage, search, period, notify }
@@ -73,6 +100,7 @@ function AppContent() {
   return (
     <div className="app-shell">
       <Sidebar
+        user={authenticatedUser}
         activePage={page}
         onNavigate={(nextPage) => { setPage(nextPage); setMobileNavOpen(false) }}
         mobileOpen={mobileNavOpen}
@@ -80,6 +108,7 @@ function AppContent() {
       />
       <div className="main-shell">
         <Topbar
+          user={authenticatedUser}
           page={page}
           eyebrow={eyebrow}
           subtitle={subtitle}
@@ -90,7 +119,7 @@ function AppContent() {
           onAddTransaction={() => setModalOpen(true)}
           onMenuClick={() => setMobileNavOpen((open) => !open)}
           onNavigate={setPage}
-          onExitDemo={() => { setPage('Dashboard'); setWelcomeVisible(true) }}
+          onExitDemo={exitDashboard}
         />
         <main className="page-content" key={page}>
           <Suspense fallback={<div className="page-loading" role="status">Getting your finances ready…</div>}>

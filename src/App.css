@@ -555,6 +555,21 @@
 .auth-demo-link { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; margin-top: 13px; padding: 10px; border: 1px solid #303832; border-radius: 8px; color: #c1cbbd; background: #1d231e; font-size: 9px; cursor: pointer; }
 .auth-demo-link:hover { border-color: #59684c; color: var(--lime); }
 .auth-privacy { display: flex; justify-content: center; align-items: center; gap: 5px; margin: 13px 0 0; color: #778277; font-size: 8px; }
+.auth-password { position: relative; }
+.auth-password input { padding-right: 42px; }
+.auth-password button { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; color: #8d9a8d; background: transparent; cursor: pointer; }
+.auth-mobile-row { display: grid; grid-template-columns: 68px 1fr; gap: 8px; }
+.auth-mobile-row select { height: 39px; padding: 0 8px; border: 1px solid #303832; border-radius: 8px; color: #edf1eb; background: #111512; font-size: 10px; }
+.auth-options { display: flex; align-items: center; justify-content: space-between; margin-top: -2px; }
+.auth-options button { padding: 0; border: 0; color: var(--lime); background: transparent; font-size: 9px; cursor: pointer; }
+.auth-checkbox { display: flex !important; grid-template-columns: none; grid-auto-flow: column; align-items: center; justify-content: start; gap: 8px !important; cursor: pointer; }
+.auth-checkbox input { width: 15px; height: 15px; accent-color: var(--lime); }
+.auth-error { display: flex; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid #60443f; border-radius: 8px; color: #ecc1b7; background: #2b211f; font-size: 9px; line-height: 1.5; }
+.auth-error svg { flex: 0 0 auto; }
+.turnstile-widget { min-height: 65px; overflow: hidden; border-radius: 8px; }
+.auth-demo-captcha { min-height: 38px; display: grid; align-items: center; padding: 8px 10px; border: 1px dashed #3d473d; border-radius: 8px; color: #879587; background: #131713; font-size: 8px; }
+.auth-submit:disabled { opacity: .65; cursor: wait; }
+.auth-mock-captcha { min-height: 38px; padding: 8px 10px; border: 1px dashed #4a5941; border-radius: 8px; color: #b7c5aa; background: #131713; }
 
 @media (min-width: 1500px) {
   .page-content { padding-right: 48px; padding-left: 48px; }

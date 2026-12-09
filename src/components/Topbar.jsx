@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Bell, ChevronDown, Menu, Plus, Search, Settings, UserRound, X } from 'lucide-react'
 
 export default function Topbar({
-  page, eyebrow, subtitle, search, onSearch, period, onPeriodChange, onAddTransaction, onMenuClick, onNavigate, onExitDemo,
+  page, eyebrow, subtitle, search, onSearch, period, onPeriodChange, onAddTransaction, onMenuClick, onNavigate, onExitDemo, user,
 }) {
+  const displayName = user?.fullName || 'Jordan Davis'
+  const displayEmail = user?.email || user?.mobileNumber || 'jordan@email.com'
+  const initials = displayName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
   const [dropdown, setDropdown] = useState('')
   const searchInput = useRef(null)
   useEffect(() => {
@@ -55,11 +58,11 @@ export default function Topbar({
         <button className="primary-button top-add" onClick={onAddTransaction}><Plus size={16} /> <span>Add transaction</span></button>
         <div className="top-action-wrap">
           <button className="profile-menu-button" onClick={() => setDropdown(dropdown === 'profile' ? '' : 'profile')} aria-label="Profile menu">
-            <div className="avatar">JD</div><ChevronDown size={14} />
+            <div className="avatar">{initials}</div><ChevronDown size={14} />
           </button>
           {dropdown === 'profile' && (
             <div className="popover profile-popover">
-              <div className="profile-popover-name"><strong>Jordan Davis</strong><small>jordan@email.com</small></div>
+              <div className="profile-popover-name"><strong>{displayName}</strong><small>{displayEmail}</small></div>
               <button onClick={() => { onNavigate('Settings'); setDropdown('') }}><UserRound size={15} /> My profile</button>
               <button onClick={() => { onNavigate('Settings'); setDropdown('') }}><Settings size={15} /> Preferences</button>
               <button onClick={() => { setDropdown(''); onExitDemo() }}><UserRound size={15} /> Exit demo</button>
