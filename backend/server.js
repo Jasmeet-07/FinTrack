@@ -173,6 +173,22 @@ async function ensureSchema() {
     CONSTRAINT chk_users_contact CHECK (email IS NOT NULL OR mobile_number IS NOT NULL)
   ) ENGINE=InnoDB`);
 
+  const [termsColumns] = await db.query(
+    `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
+       AND COLUMN_NAME IN ('terms_accepted', 'terms_accepted_at', 'terms_version')`,
+  );
+  const columnNames = new Set(termsColumns.map((row) => row.COLUMN_NAME));
+  if (!columnNames.has('terms_accepted')) {
+    await db.query('ALTER TABLE users ADD COLUMN terms_accepted BOOLEAN NOT NULL DEFAULT FALSE');
+  }
+  if (!columnNames.has('terms_accepted_at')) {
+    await db.query('ALTER TABLE users ADD COLUMN terms_accepted_at TIMESTAMP NULL');
+  }
+  if (!columnNames.has('terms_version')) {
+    await db.query(`ALTER TABLE users ADD COLUMN terms_version VARCHAR(20) NULL`);
+  }
+
   await db.query(`CREATE TABLE IF NOT EXISTS email_verification_tokens (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id BIGINT UNSIGNED NOT NULL,
@@ -268,6 +284,7 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.post('/api/auth/register', authLimiter, async (req, res) => {
+  let createdUserId = null;
   try {
     const fullName = String(req.body.fullName || '').trim();
     const email = normalizeEmail(req.body.email);
@@ -296,11 +313,15 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const [result] = await db.query(
-      `INSERT INTO users (full_name, email, mobile_number, password_hash, email_verified, mobile_verified)
-       VALUES (?, ?, ?, ?, FALSE, FALSE)`,
-      [fullName, email || null, mobile || null, passwordHash],
+      `INSERT INTO users (
+        full_name, email, mobile_number, password_hash, email_verified, mobile_verified,
+        terms_accepted, terms_accepted_at, terms_version
+       )
+       VALUES (?, ?, ?, ?, FALSE, FALSE, TRUE, NOW(), ?)`,
+      [fullName, email || null, mobile || null, passwordHash, '2026-12-31'],
     );
     const userId = result.insertId;
+    createdUserId = userId;
 
     if (email) {
       const code = randomCode();
@@ -332,6 +353,9 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+    if (createdUserId) {
+      await db.query('DELETE FROM users WHERE id = ?', [createdUserId]).catch(() => {});
+    }
     if (String(error.message || '').includes('Email provider') || String(error.message || '').includes('SMS provider')) {
       return jsonError(res, 503, error.message);
     }

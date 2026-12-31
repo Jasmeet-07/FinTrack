@@ -3,6 +3,54 @@ import { ArrowRight, ArrowUpRight, Check, CircleCheck, Eye, EyeOff, Fingerprint,
 import { demoCredentials } from '../data/demoCredentials.js'
 import api from '../services/api.js'
 
+const termsSections = [
+  ['1. About FinSight', 'FinSight is a personal finance and spending analytics platform for recording income and expenses, organizing transactions, creating budgets, monitoring savings goals, and understanding spending patterns. FinSight is a financial tracking and planning tool, not a banking institution or financial service provider.'],
+  ['2. Eligibility and Account Registration', 'Users must be at least 18 years old to independently register, provide accurate information, complete required OTP verification, and protect their login credentials. Fraudulent or suspicious account activity may result in restrictions, subject to applicable law.'],
+  ['3. Email and Mobile Verification', 'OTP codes are sent to the registered email or mobile number and remain valid only for the stated period. Users must keep OTPs private and must not share passwords or OTPs through unofficial channels.'],
+  ['4. User Responsibilities', 'Users must provide genuine registration details, enter accurate financial information, maintain account security, avoid unauthorized access, and notify FinSight of suspected unauthorized activity.'],
+  ['5. Financial Information and Analytics', 'FinSight summarizes and analyzes user-provided data. Results may contain estimates or limitations and do not guarantee financial outcomes or provide investment, tax, legal, or professional advice.'],
+  ['6. Demo Access', 'Demo accounts contain fictional or illustrative information for demonstration only. Demo data is separate from registered account data and may be modified or discontinued.'],
+  ['7. Privacy and Data Protection', 'FinSight may collect names, contact details, authentication and OTP information, financial records, budgets, savings goals, and technical data needed to operate and secure the service. One user’s private financial records must not be made accessible to another user.'],
+  ['8. Account Security', 'FinSight uses password hashing, CAPTCHA, OTP verification, authentication controls, rate limiting, and secure database access where available. No internet platform guarantees absolute security.'],
+  ['9. Prohibited Activities', 'Users must not attempt unauthorized access, interfere with the service, exploit vulnerabilities, impersonate others, use the platform fraudulently or unlawfully, access another user’s records, or misuse protected software.'],
+  ['10. Third-Party Services', 'FinSight may use third-party email, SMS, CAPTCHA, hosting, analytics, or other technical services. Those providers may have their own terms and privacy policies.'],
+  ['11. Service Availability', 'Access may be interrupted by maintenance, technical problems, network or hosting outages, security incidents, or third-party failures. FinSight may update or discontinue features when reasonably necessary.'],
+  ['12. Intellectual Property', 'The FinSight name, branding, website design, original content, software, and related materials are protected by applicable law. Users retain applicable rights over the information they provide.'],
+  ['13. Account Suspension and Deletion', 'Users may request account deletion through account settings or support. FinSight may restrict or suspend accounts for fraud, security risk, misuse, or terms violations, subject to applicable law.'],
+  ['14. Limitation of Liability', 'To the extent permitted by law, FinSight is not responsible for indirect losses arising from inaccurate user-entered information, temporary service interruptions, or unauthorized access resulting from circumstances beyond reasonable control.'],
+  ['15. Changes to These Terms', 'FinSight may update these Terms as the platform evolves. Material changes may be communicated through appropriate website notifications or other available methods.'],
+  ['16. Governing Law', 'These Terms are governed by the laws of India, subject to applicable legal requirements and jurisdictional rules.'],
+]
+
+function TermsDialog({ onClose }) {
+  useEffect(() => {
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+
+  return (
+    <div className="welcome-modal-backdrop terms-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="terms-dialog" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+        <button className="welcome-modal-close" onClick={onClose} aria-label="Close Terms and Conditions"><X size={18} /></button>
+        <span className="auth-kicker">LEGAL INFORMATION</span>
+        <h2 id="terms-title">Terms and Conditions</h2>
+        <p className="terms-updated">Last Updated: 31 December 2026</p>
+        <p className="terms-intro">These Terms and Conditions govern your access to and use of FinSight. By registering or using FinSight, you agree to comply with these Terms. If you do not agree, discontinue use of the platform.</p>
+        <div className="terms-content">
+          {termsSections.map(([title, text]) => (
+            <section key={title}><h3>{title}</h3><p>{text}</p></section>
+          ))}
+          <section><h3>17. Contact Information</h3><p>For questions or support, contact <a href="mailto:finsight.verify4you@gmail.com">finsight.verify4you@gmail.com</a> or visit <a href="https://www.jasmeet.cv" target="_blank" rel="noreferrer">jasmeet.cv</a>.</p></section>
+        </div>
+        <button className="welcome-primary terms-close-button" type="button" onClick={onClose}>I understand</button>
+      </section>
+    </div>
+  )
+}
+
 function Brand() {
   return (
     <span className="welcome-brand">
@@ -29,6 +77,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
   const [verificationCode, setVerificationCode] = useState('')
   const [resetCode, setResetCode] = useState('')
   const [pendingVerification, setPendingVerification] = useState(null)
+  const [termsOpen, setTermsOpen] = useState(false)
   const isSignup = mode === 'signup'
   const isVerify = mode === 'verify'
   const isForgot = mode === 'forgot'
@@ -163,7 +212,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
           {mode === 'signin' && passwordField('password', password, setPassword, 'Enter your password')}
           {isReset && passwordField('password', password, setPassword, 'Create a strong password')}
           {mode === 'signin' && <div className="auth-options"><label className="auth-checkbox"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} /> Remember me</label><button type="button" onClick={() => changeMode('forgot')}>Forgot password?</button></div>}
-          {isSignup && <label className="auth-checkbox"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> I agree to the Terms and Conditions</label>}
+          {isSignup && <div className="auth-terms-row"><label className="auth-checkbox"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> I agree to the</label><button type="button" className="auth-terms-link" onClick={() => setTermsOpen(true)}>Terms and Conditions</button></div>}
           {mode === 'signin' && (import.meta.env.VITE_TURNSTILE_SITE_KEY
             ? <div id="turnstile-widget" className="turnstile-widget" />
             : <div className="auth-demo-captcha" role="alert">Cloudflare Turnstile is not configured. Login is blocked.</div>)}
@@ -176,6 +225,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
         <p className="auth-switch">{isSignup ? 'Already have an account?' : 'New to FinTrack?'} <button type="button" onClick={() => changeMode(isSignup ? 'signin' : 'signup')}>{isSignup ? 'Sign in' : 'Create an account'}</button></p>
         <button className="auth-demo-link" onClick={onEnterDemo}>Explore the demo instead <ArrowRight size={14} /></button>
         <p className="auth-privacy"><LockKeyhole size={12} /> Your credentials are sent securely to FinTrack.</p>
+        {termsOpen && <TermsDialog onClose={() => setTermsOpen(false)} />}
       </section>
     </div>
   )
