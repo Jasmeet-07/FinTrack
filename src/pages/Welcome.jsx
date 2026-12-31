@@ -256,9 +256,9 @@ export default function Welcome({ onEnterDemo, onAuthenticated }) {
 
       <section className="welcome-hero" id="home">
         <div className="welcome-copy">
-          <div className="welcome-eyebrow"><span className="welcome-eyebrow-dot" /> A CALMER WAY TO MANAGE MONEY</div>
-          <h1>Feel good about<br />where it <span>goes.</span></h1>
-          <p className="welcome-lede">A little more clarity. A lot less money stress. Meet the personal finance space that helps you make sense of today and plan for what matters next.</p>
+          <div className="welcome-eyebrow"><span className="welcome-eyebrow-dot" /> PERSONAL MONEY, CLEARLY</div>
+          <h1>Make every rupee<br /><span>count.</span></h1>
+          <p className="welcome-lede">A focused view of what comes in, what goes out, and what you are building toward—without bank links or clutter.</p>
           <div className="welcome-hero-actions">
             <button className="welcome-primary" onClick={() => setAuthMode('signup')}>Create your free account <ArrowRight size={16} /></button>
             <button className="welcome-secondary" onClick={() => openSignIn()}>Sign in <ArrowRight size={15} /></button>
@@ -266,12 +266,10 @@ export default function Welcome({ onEnterDemo, onAuthenticated }) {
           <div className="welcome-demo-hint"><span className="demo-hint-icon"><Sparkles size={14} /></span><span><small>PUBLIC DEMO LOGIN</small><strong>{demoCredentials.email} <i>/</i> {demoCredentials.password}</strong></span><button onClick={() => openSignIn(true)}>Use demo login <ArrowRight size={13} /></button></div>
           <button className="welcome-demo-entry" onClick={onEnterDemo}>Or explore the dashboard without signing in <ArrowUpRight size={13} /></button>
           <div className="welcome-reassurance"><span className="reassurance-check"><Check size={12} /></span> No bank connection needed <i /> Just a clearer picture</div>
-          <div className="welcome-feature-pills"><span><Check size={11} />Budgets</span><span><Check size={11} />Spending insights</span><span><Check size={11} />Savings goals</span></div>
+          <div className="welcome-feature-pills"><span>Budgets</span><span>Spending insights</span><span>Savings goals</span></div>
         </div>
 
         <div className="welcome-visual" aria-label="Illustrative FinTrack dashboard preview">
-          <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
-          <div className="visual-glow" />
           <article className="preview-card">
             <div className="preview-top"><div className="preview-brand-dot"><Wallet size={15} /></div><div><span>YOUR OVERVIEW</span><strong>Good evening, Jordan</strong></div><button aria-label="Preview menu">···</button></div>
             <div className="preview-balance"><div><span>Total balance</span><button aria-label="Balance options">•••</button></div><strong>₹2,45,680<span>.00</span></strong><small><span>↗ 12.8%</span> compared to last month</small></div>
@@ -288,8 +286,6 @@ export default function Welcome({ onEnterDemo, onAuthenticated }) {
             </div>
             <div className="preview-bottom"><div><span className="preview-category-icon"><CircleCheck size={15} /></span><span><strong>Monthly savings</strong><small>You're building a good habit</small></span></div><strong>₹52,550 <i>↗</i></strong></div>
           </article>
-          <div className="float-note note-savings"><span className="float-icon"><Sparkles size={16} /></span><span><small>SAVINGS THIS MONTH</small><strong>Looking up <i>↗ 15.6%</i></strong></span></div>
-          <div className="float-note note-safe"><span className="safe-check"><Check size={13} /></span><span><strong>Your data stays yours</strong><small>Private by design</small></span></div>
           <div className="visual-caption"><span /> Sample dashboard · illustrative demo data</div>
         </div>
       </section>
