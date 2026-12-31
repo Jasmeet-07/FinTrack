@@ -43,7 +43,6 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
   }, [onClose])
 
   useEffect(() => {
-    if (import.meta.env.VITE_MOCK_VERIFICATION === 'true') return
     if (mode !== 'signin' || !import.meta.env.VITE_TURNSTILE_SITE_KEY) return
     let widgetId
     let cancelled = false
@@ -58,6 +57,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
         'expired-callback': () => setCaptchaToken(''),
         'error-callback': () => setCaptchaToken(''),
       })
+      window.__fintrackTurnstileWidgetId = widgetId
     }
     const existing = document.getElementById('turnstile-script')
     if (existing && window.turnstile) renderWidget()
@@ -73,6 +73,9 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
     return () => {
       cancelled = true
       if (widgetId && window.turnstile?.remove) window.turnstile.remove(widgetId)
+      if (window.__fintrackTurnstileWidgetId === widgetId) {
+        delete window.__fintrackTurnstileWidgetId
+      }
     }
   }, [mode])
 
@@ -110,12 +113,23 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
         setNotice('Password reset successfully.')
         setTimeout(() => changeMode('signin'), 700)
       } else {
-        if (!captchaToken && import.meta.env.VITE_TURNSTILE_SITE_KEY) throw new Error('Complete the CAPTCHA verification.')
+        if (!import.meta.env.VITE_TURNSTILE_SITE_KEY) throw new Error('Cloudflare Turnstile is not configured.')
+        if (!captchaToken) throw new Error('Complete the CAPTCHA verification.')
         const { data } = await api.post('/auth/login', { identifier, password, captchaToken, rememberMe })
         onAuthenticated(data.user)
       }
     } catch (requestError) {
       setError(requestError.response?.data?.error || requestError.message || 'Unable to complete the request.')
+      if (mode === 'signin') {
+        setCaptchaToken('')
+        if (window.turnstile?.reset) {
+          if (window.__fintrackTurnstileWidgetId !== undefined) {
+            window.turnstile.reset(window.__fintrackTurnstileWidgetId)
+          } else {
+            window.turnstile.reset()
+          }
+        }
+      }
     } finally {
       setLoading(false)
     }
@@ -150,12 +164,10 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
           {isReset && passwordField('password', password, setPassword, 'Create a strong password')}
           {mode === 'signin' && <div className="auth-options"><label className="auth-checkbox"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} /> Remember me</label><button type="button" onClick={() => changeMode('forgot')}>Forgot password?</button></div>}
           {isSignup && <label className="auth-checkbox"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> I agree to the Terms and Conditions</label>}
-          {mode === 'signin' && (import.meta.env.VITE_MOCK_VERIFICATION === 'true'
-            ? <label className="auth-checkbox auth-mock-captcha"><input type="checkbox" checked={Boolean(captchaToken)} onChange={(event) => setCaptchaToken(event.target.checked ? 'mock-turnstile-token' : '')} required /> Development CAPTCHA bypass enabled</label>
-            : (import.meta.env.VITE_TURNSTILE_SITE_KEY
-              ? <div id="turnstile-widget" className="turnstile-widget" />
-              : <div className="auth-demo-captcha">Turnstile site key is not configured.</div>))}
-          <button className="welcome-primary auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : isSignup ? 'Create Account' : isVerify ? 'Verify account' : isForgot ? 'Send reset code' : isReset ? 'Reset password' : 'Sign In'}<ArrowRight size={16} /></button>
+          {mode === 'signin' && (import.meta.env.VITE_TURNSTILE_SITE_KEY
+            ? <div id="turnstile-widget" className="turnstile-widget" />
+            : <div className="auth-demo-captcha" role="alert">Cloudflare Turnstile is not configured. Login is blocked.</div>)}
+          <button className="welcome-primary auth-submit" type="submit" disabled={loading || (mode === 'signin' && (!captchaToken || !import.meta.env.VITE_TURNSTILE_SITE_KEY))}>{loading ? 'Please wait…' : isSignup ? 'Create Account' : isVerify ? 'Verify account' : isForgot ? 'Send reset code' : isReset ? 'Reset password' : 'Sign In'}<ArrowRight size={16} /></button>
         </form>
         {error && <div className="auth-error" role="alert"><LockKeyhole size={15} /><span>{error}</span></div>}
         {notice && <div className="auth-notice" role="status"><LockKeyhole size={15} /><span>{notice}</span></div>}

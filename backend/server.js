@@ -102,9 +102,7 @@ async function requireAuth(req, res, next) {
 }
 
 async function verifyTurnstile(token, remoteip) {
-  if (mockVerification && token === 'mock-turnstile-token') return true;
   if (!process.env.TURNSTILE_SECRET_KEY) {
-    if (mockVerification) return true;
     throw new Error('TURNSTILE_SECRET_KEY is not configured');
   }
   if (!token) return false;
