@@ -7,6 +7,7 @@ const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const nodemailer = require('nodemailer');
 const db = require('./db');
 
 const app = express();
@@ -45,7 +46,7 @@ function normalizeEmail(value) {
 
 function normalizeMobile(value) {
   const raw = String(value || '').trim();
-  return raw.replace(/[^\d+]/g, '').replace(/^(\+)?(91)?/, (match, plus, country) => plus ? match : `+${country || '91'}${match}`);
+  return normalizeIndianMobile(raw);
 }
 
 function normalizeIndianMobile(value) {
@@ -101,6 +102,7 @@ async function requireAuth(req, res, next) {
 }
 
 async function verifyTurnstile(token, remoteip) {
+  if (mockVerification && token === 'mock-turnstile-token') return true;
   if (!process.env.TURNSTILE_SECRET_KEY) {
     if (mockVerification) return true;
     throw new Error('TURNSTILE_SECRET_KEY is not configured');
@@ -116,12 +118,30 @@ async function verifyTurnstile(token, remoteip) {
 }
 
 async function sendEmailProvider(email, subject, text) {
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD) {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: String(process.env.SMTP_SECURE || 'false') === 'true',
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD,
+      },
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: email,
+      subject,
+      text,
+    });
+    return;
+  }
   if (!process.env.EMAIL_PROVIDER_API_KEY) {
     if (mockVerification) {
       console.info(`[MOCK EMAIL] ${email}: ${text}`);
       return;
     }
-    throw new Error('Email provider is not configured');
+    throw new Error('Email provider setup required: configure SMTP credentials or a real email provider');
   }
   console.info(`[EMAIL] Sent to ${email}: ${subject}`);
 }
@@ -132,7 +152,7 @@ async function sendSmsProvider(mobile, text) {
       console.info(`[MOCK SMS] ${mobile}: ${text}`);
       return;
     }
-    throw new Error('SMS provider is not configured');
+    throw new Error('SMS provider setup required: configure Twilio or MSG91 credentials');
   }
   console.info(`[SMS] Sent to ${mobile}: ${text}`);
 }
@@ -194,6 +214,50 @@ async function ensureSchema() {
     INDEX idx_password_reset_user (user_id),
     CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB`);
+
+  await db.query(`CREATE TABLE IF NOT EXISTS transactions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    category VARCHAR(80) NOT NULL,
+    date DATE NOT NULL,
+    method VARCHAR(80) NOT NULL,
+    amount DECIMAL(12,2) UNSIGNED NOT NULL,
+    type ENUM('income','expense') NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Completed',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    INDEX idx_transactions_user_date (user_id, date),
+    CONSTRAINT fk_transactions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`);
+
+  await db.query(`CREATE TABLE IF NOT EXISTS budgets (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    monthly_limit DECIMAL(12,2) UNSIGNED NOT NULL,
+    spent DECIMAL(12,2) UNSIGNED NOT NULL DEFAULT 0,
+    color VARCHAR(20) NOT NULL DEFAULT '#91a5a1',
+    icon VARCHAR(40) NOT NULL DEFAULT 'bills',
+    PRIMARY KEY (id),
+    INDEX idx_budgets_user (user_id),
+    CONSTRAINT fk_budgets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`);
+
+  await db.query(`CREATE TABLE IF NOT EXISTS financial_goals (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    saved DECIMAL(12,2) UNSIGNED NOT NULL DEFAULT 0,
+    target DECIMAL(12,2) UNSIGNED NOT NULL,
+    due VARCHAR(80) NULL,
+    color VARCHAR(20) NOT NULL DEFAULT '#b7ef68',
+    icon VARCHAR(40) NOT NULL DEFAULT 'shield',
+    PRIMARY KEY (id),
+    INDEX idx_goals_user (user_id),
+    CONSTRAINT fk_goals_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`);
 }
 
 app.get('/api/health', async (_req, res) => {
@@ -244,16 +308,16 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       const code = randomCode();
       await db.query(
         `INSERT INTO email_verification_tokens (user_id, code_hash, expires_at, resend_available_at)
-         VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`,
+         VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`,
         [userId, await bcrypt.hash(code, 10)],
       );
-      await sendEmailProvider(email, 'Verify your FinTrack email', `Your verification code is ${code}. It expires in 30 minutes.`);
+      await sendEmailProvider(email, 'Verify your FinTrack email', `Your verification code is ${code}. It expires in 5 minutes.`);
     }
     if (mobile) {
       const code = randomCode();
       await db.query(
         `INSERT INTO mobile_otps (user_id, code_hash, expires_at, resend_available_at)
-         VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`,
+         VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`,
         [userId, await bcrypt.hash(code, 10)],
       );
       await sendSmsProvider(mobile, `Your FinTrack mobile verification code is ${code}. It expires in 10 minutes.`);
@@ -270,7 +334,10 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    jsonError(res, 500, 'Unable to create account');
+    if (String(error.message || '').includes('Email provider') || String(error.message || '').includes('SMS provider')) {
+      return jsonError(res, 503, error.message);
+    }
+    return jsonError(res, 500, 'Unable to create account');
   }
 });
 
@@ -322,13 +389,13 @@ app.post('/api/auth/resend-verification', authLimiter, async (req, res) => {
     const [latest] = await db.query('SELECT resend_available_at FROM email_verification_tokens WHERE user_id = ? ORDER BY id DESC LIMIT 1', [user.id]);
     if (latest[0]?.resend_available_at && new Date(latest[0].resend_available_at) > new Date()) return jsonError(res, 429, 'Please wait before requesting another code');
     const code = randomCode();
-    await db.query(`INSERT INTO email_verification_tokens (user_id, code_hash, expires_at, resend_available_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`, [user.id, await bcrypt.hash(code, 10)]);
+    await db.query(`INSERT INTO email_verification_tokens (user_id, code_hash, expires_at, resend_available_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`, [user.id, await bcrypt.hash(code, 10)]);
     await sendEmailProvider(email, 'Verify your FinTrack email', `Your verification code is ${code}.`);
   } else {
     const [latest] = await db.query('SELECT resend_available_at FROM mobile_otps WHERE user_id = ? ORDER BY id DESC LIMIT 1', [user.id]);
     if (latest[0]?.resend_available_at && new Date(latest[0].resend_available_at) > new Date()) return jsonError(res, 429, 'Please wait before requesting another code');
     const code = randomCode();
-    await db.query(`INSERT INTO mobile_otps (user_id, code_hash, expires_at, resend_available_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`, [user.id, await bcrypt.hash(code, 10)]);
+    await db.query(`INSERT INTO mobile_otps (user_id, code_hash, expires_at, resend_available_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE), DATE_ADD(NOW(), INTERVAL 60 SECOND))`, [user.id, await bcrypt.hash(code, 10)]);
     await sendSmsProvider(mobile, `Your FinTrack verification code is ${code}.`);
   }
   res.json({ message: 'If the account exists, a verification code will be sent.' });
@@ -407,6 +474,58 @@ app.post('/api/auth/logout', (req, res) => {
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
   res.json({ user: { id: req.user.id, fullName: req.user.full_name, email: req.user.email, mobileNumber: req.user.mobile_number } });
+});
+
+app.get('/api/transactions', requireAuth, async (req, res) => {
+  const [rows] = await db.query(
+    `SELECT id, name, category, DATE_FORMAT(date, '%Y-%m-%d') AS date, method, amount, type, status
+     FROM transactions WHERE user_id = ? ORDER BY date DESC, id DESC`,
+    [req.user.id],
+  );
+  res.json({ transactions: rows.map((row) => ({ ...row, amount: Number(row.amount) })) });
+});
+
+app.post('/api/transactions', requireAuth, async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  const category = String(req.body.category || '').trim();
+  const date = String(req.body.date || '').trim();
+  const method = String(req.body.method || 'UPI').trim();
+  const amount = Number(req.body.amount);
+  const type = req.body.type === 'income' ? 'income' : (req.body.type === 'expense' ? 'expense' : '');
+  if (!name || !category || !date || !type || !Number.isFinite(amount) || amount <= 0) {
+    return jsonError(res, 400, 'Enter a valid transaction');
+  }
+  const [result] = await db.query(
+    'INSERT INTO transactions (user_id, name, category, date, method, amount, type, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [req.user.id, name, category, date, method, amount, type, 'Completed'],
+  );
+  res.status(201).json({
+    transaction: { id: result.insertId, name, category, date, method, amount, type, status: 'Completed' },
+  });
+});
+
+app.delete('/api/transactions/:id', requireAuth, async (req, res) => {
+  const [result] = await db.query('DELETE FROM transactions WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+  if (!result.affectedRows) return jsonError(res, 404, 'Transaction not found');
+  res.json({ message: 'Transaction deleted.' });
+});
+
+app.put('/api/transactions/:id', requireAuth, async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  const category = String(req.body.category || '').trim();
+  const date = String(req.body.date || '').trim();
+  const method = String(req.body.method || 'UPI').trim();
+  const amount = Number(req.body.amount);
+  const type = req.body.type === 'income' ? 'income' : (req.body.type === 'expense' ? 'expense' : '');
+  if (!name || !category || !date || !type || !Number.isFinite(amount) || amount <= 0) {
+    return jsonError(res, 400, 'Enter a valid transaction');
+  }
+  const [result] = await db.query(
+    'UPDATE transactions SET name = ?, category = ?, date = ?, method = ?, amount = ?, type = ? WHERE id = ? AND user_id = ?',
+    [name, category, date, method, amount, type, req.params.id, req.user.id],
+  );
+  if (!result.affectedRows) return jsonError(res, 404, 'Transaction not found');
+  res.json({ transaction: { id: Number(req.params.id), name, category, date, method, amount, type, status: 'Completed' } });
 });
 
 ensureSchema()

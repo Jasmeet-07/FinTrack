@@ -7,7 +7,7 @@ import { filterTransactions } from '../utils/filterTransactions.js'
 
 export default function Transactions({ onAddTransaction, search, period }) {
   const [typeFilter, setTypeFilter] = useState('All')
-  const { transactions } = useFinance()
+  const { transactions, mode, deleteTransaction, updateTransaction } = useFinance()
   const list = useMemo(() => filterTransactions(transactions, search, typeFilter, period), [transactions, search, typeFilter, period])
   const income = transactions.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
   const expenses = transactions.filter((item) => item.type === 'expense').reduce((sum, item) => sum + item.amount, 0)
@@ -32,10 +32,21 @@ export default function Transactions({ onAddTransaction, search, period }) {
           }}><Download size={15} /> Export</button>
           <button className="primary-button" onClick={onAddTransaction}><Plus size={15} /> Add new</button>
         </div></div>
-        <TransactionTable transactions={list} />
+        <TransactionTable transactions={list} onDelete={async (transaction) => {
+          if (!window.confirm(`Delete "${transaction.name}"?`)) return
+          const deleted = await deleteTransaction(transaction.id)
+          if (!deleted) window.alert('Unable to delete this transaction.')
+        }} onEdit={async (transaction) => {
+          const name = window.prompt('Description', transaction.name)?.trim()
+          if (!name) return
+          const amount = Number(window.prompt('Amount', String(transaction.amount)))
+          if (!Number.isFinite(amount) || amount <= 0) { window.alert('Enter a valid amount.'); return }
+          const updated = await updateTransaction(transaction.id, { ...transaction, name, amount })
+          if (!updated) window.alert('Unable to update this transaction.')
+        }} />
         {!list.length && <div className="empty-hint">Try adjusting your filters or add a new transaction.</div>}
       </section>
-      <p className="demo-disclaimer">Illustrative demo data · Nothing here is connected to a bank account.</p>
+      <p className="demo-disclaimer">{mode === 'demo' ? 'DEMO MODE · Illustrative demo data · Nothing here is connected to a bank account.' : 'Private account data · Only visible to you.'}</p>
     </div>
   )
 }

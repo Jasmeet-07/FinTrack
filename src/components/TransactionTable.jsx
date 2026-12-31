@@ -10,7 +10,7 @@ function formatDate(value) {
   return new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 }
 
-export default function TransactionTable({ transactions, compact = false }) {
+export default function TransactionTable({ transactions, compact = false, onDelete, onEdit }) {
   return (
     <div className="table-scroll">
       <table className="transactions-table">
@@ -26,7 +26,7 @@ export default function TransactionTable({ transactions, compact = false }) {
                 <td className="date-cell">{formatDate(transaction.date)}</td>
                 <td className="method-cell">{transaction.method}</td>
                 <td className={`amount-cell ${income ? 'income-amount' : ''}`}><span>{income ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}</span>{income ? '+' : '−'}{formatCurrency(transaction.amount)}</td>
-                <td><span className={`status-badge ${transaction.status === 'Pending' ? 'pending' : ''}`}><i />{transaction.status}</span></td>
+                <td>{(onDelete || onEdit) && !compact ? <span className="table-actions">{onEdit && <button className="text-link" type="button" onClick={() => onEdit(transaction)}>Edit</button>}{onDelete && <button className="text-link" type="button" onClick={() => onDelete(transaction)}>Delete</button>}</span> : <span className={`status-badge ${transaction.status === 'Pending' ? 'pending' : ''}`}><i />{transaction.status}</span>}</td>
               </tr>
             )
           }) : <tr><td className="empty-table" colSpan="6"><CircleEllipsis size={18} /> No transactions match your search.</td></tr>}

@@ -3,9 +3,11 @@ import { ArrowRight, CalendarClock, CirclePlus, Heart, Lightbulb, Repeat2, Spark
 import GoalCard from '../components/GoalCard.jsx'
 import { goals as initialGoals } from '../data/demoData.js'
 import { formatCurrency } from '../utils/formatCurrency.js'
+import { useFinance } from '../context/useFinance.js'
 
 export default function Goals({ notify }) {
-  const [goals, setGoals] = useState(initialGoals)
+  const { mode } = useFinance()
+  const [goals, setGoals] = useState(mode === 'demo' ? initialGoals : [])
   function addGoal() {
     const name = window.prompt('What are you saving for?')
     if (!name?.trim()) return

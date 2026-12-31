@@ -36,39 +36,42 @@ function AppContent() {
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState('This year')
   const [toast, setToast] = useState('')
-  const { addTransaction } = useFinance()
+  const { addTransaction, setMode } = useFinance()
   const [eyebrow, subtitle] = pageTitles[page]
 
   useEffect(() => {
     api.get('/auth/me')
       .then(({ data }) => {
         setAuthenticatedUser(data.user)
+        setMode('authenticated')
         setWelcomeVisible(false)
       })
       .catch(() => {})
-  }, [])
+  }, [setMode])
 
   function notify(message) {
     setToast(message)
     window.setTimeout(() => setToast(''), 2800)
   }
 
-  function saveTransaction(transaction) {
-    const saved = addTransaction(transaction)
+  async function saveTransaction(transaction) {
+    const saved = await addTransaction(transaction)
     setModalOpen(false)
     notify(saved
-      ? 'Transaction added and saved in this browser'
-      : 'Transaction added for this session, but could not be saved in browser storage')
+      ? (authenticatedUser ? 'Transaction added to your account' : 'Transaction added to demo session')
+      : 'Unable to save transaction')
   }
 
   function enterDemo() {
     setAuthenticatedUser(null)
+    setMode('demo')
     setWelcomeVisible(false)
     notify('You are viewing FinTrack with illustrative demo data.')
   }
 
   function enterAuthenticatedDashboard(user) {
     setAuthenticatedUser(user)
+    setMode('authenticated')
     setWelcomeVisible(false)
     notify(`Welcome back, ${user.fullName}.`)
   }
@@ -78,6 +81,7 @@ function AppContent() {
       try { await api.post('/auth/logout') } catch {}
     }
     setAuthenticatedUser(null)
+    setMode('demo')
     setPage('Dashboard')
     setWelcomeVisible(true)
   }

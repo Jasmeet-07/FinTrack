@@ -10,8 +10,8 @@ const initialWallets = [
 ]
 
 export default function Wallets({ notify }) {
-  const [wallets, setWallets] = useState(initialWallets)
-  const { transactions } = useFinance()
+  const { transactions, mode } = useFinance()
+  const [wallets, setWallets] = useState(mode === 'demo' ? initialWallets : [])
   function addWallet() {
     const name = window.prompt('Name your new wallet (for example, Travel fund):')
     if (!name?.trim()) return
@@ -20,7 +20,7 @@ export default function Wallets({ notify }) {
   }
   return (
     <div className="subpage">
-      <section className="wallet-total-banner"><div><span className="eyebrow">ALL YOUR MONEY, ONE VIEW</span><p>Total across your wallets</p><h2>₹2,45,680<span>.00</span></h2><div className="wallet-total-change"><span>↗ 12.8%</span> compared to last month</div></div><div className="wallet-banner-icon"><WalletIcon size={34} /></div></section>
+      <section className="wallet-total-banner"><div><span className="eyebrow">{mode === 'demo' ? 'DEMO MODE · SAMPLE DATA' : 'ALL YOUR MONEY, ONE VIEW'}</span><p>Total across your wallets</p><h2>{mode === 'demo' ? '₹2,45,680' : '₹0'}<span>.00</span></h2><div className="wallet-total-change">{mode === 'demo' ? '↗ 12.8% compared to last month' : 'No wallets created yet'}</div></div><div className="wallet-banner-icon"><WalletIcon size={34} /></div></section>
       <div className="section-title-row"><div><span className="eyebrow">YOUR ACCOUNTS</span><h3>Wallets <span className="count-badge">{wallets.length}</span></h3></div><button className="primary-button" onClick={addWallet}><CirclePlus size={16} /> Add wallet</button></div>
       <section className="wallet-grid">{wallets.map((wallet) => {
         const Icon = wallet.icon

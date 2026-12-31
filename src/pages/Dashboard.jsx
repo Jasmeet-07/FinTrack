@@ -27,10 +27,15 @@ function currentDate() {
 }
 
 export default function Dashboard({ onAddTransaction, onNavigate, search, period, notify }) {
-  const { transactions } = useFinance()
+  const { transactions, mode } = useFinance()
+  const isDemo = mode === 'demo'
   const [emergencySaved, setEmergencySaved] = useState(40000)
   const visibleTransactions = filterTransactions(transactions, search, 'All', period)
-  const monthlyExpenses = spendingCategories.reduce((total, category) => total + category.amount, 0)
+  const income = transactions.filter((item) => item.type === 'income').reduce((sum, item) => sum + Number(item.amount), 0)
+  const expenses = transactions.filter((item) => item.type === 'expense').reduce((sum, item) => sum + Number(item.amount), 0)
+  const balance = income - expenses
+  const savings = Math.max(0, balance)
+  const monthlyExpenses = isDemo ? spendingCategories.reduce((total, category) => total + category.amount, 0) : 0
   function contributeToEmergencyFund() {
     const contribution = Number(window.prompt('How much would you like to add to your emergency fund?'))
     if (!Number.isFinite(contribution) || contribution <= 0) {
@@ -43,14 +48,14 @@ export default function Dashboard({ onAddTransaction, onNavigate, search, period
   return (
     <div className="dashboard-page">
       <section className="welcome-row">
-        <div><span className="eyebrow"><span className="live-dot" /> YOUR MONEY AT A GLANCE</span><h2>Good evening, Jordan <span className="wave">✳</span></h2><p>Here's what's happening with your money today.</p></div>
+        <div><span className="eyebrow"><span className="live-dot" /> {isDemo ? 'DEMO MODE · SAMPLE DATA' : 'YOUR MONEY AT A GLANCE'}</span><h2>{isDemo ? 'Good evening, Jordan' : 'Welcome to FinTrack'} <span className="wave">✳</span></h2><p>{isDemo ? "Here's what's happening with your sample money today." : 'Add your first transaction to start understanding your spending.'}</p></div>
         <div className="today-pill"><CalendarDays size={15} />{currentDate()}</div>
       </section>
       <section className="stats-grid" aria-label="Financial summary">
-        <StatCard title="Total balance" value="₹2,45,680" change="12.8%" tone="positive" icon={Wallet} detail="vs. last month" />
-        <StatCard title="Total income" value="₹85,000" change="8.4%" tone="positive" icon={ArrowDownLeft} detail="vs. last month" />
-        <StatCard title="Total expenses" value="₹32,450" change="4.2%" tone="negative" icon={ArrowUpRight} detail="vs. last month" />
-        <StatCard title="Savings" value="₹52,550" change="15.6%" tone="positive" icon={BadgeIndianRupee} detail="vs. last month" />
+        <StatCard title="Total balance" value={formatCurrency(isDemo ? 245680 : balance)} change={isDemo ? '12.8%' : undefined} tone="positive" icon={Wallet} detail={isDemo ? 'vs. last month' : 'all time'} />
+        <StatCard title="Total income" value={formatCurrency(isDemo ? 85000 : income)} change={isDemo ? '8.4%' : undefined} tone="positive" icon={ArrowDownLeft} detail={isDemo ? 'vs. last month' : 'all time'} />
+        <StatCard title="Total expenses" value={formatCurrency(isDemo ? 32450 : expenses)} change={isDemo ? '4.2%' : undefined} tone={isDemo ? 'negative' : 'positive'} icon={ArrowUpRight} detail={isDemo ? 'vs. last month' : 'all time'} />
+        <StatCard title="Savings" value={formatCurrency(isDemo ? 52550 : savings)} change={isDemo ? '15.6%' : undefined} tone="positive" icon={BadgeIndianRupee} detail={isDemo ? 'vs. last month' : 'all time'} />
       </section>
       <section className="charts-grid">
         <article className="panel income-panel">
@@ -58,7 +63,7 @@ export default function Dashboard({ onAddTransaction, onNavigate, search, period
           <div className="chart-summary"><strong>₹8,52,000</strong><span>total income this year</span><span className="chart-growth">↗ 8.4%</span></div>
           <div className="area-chart-wrap">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyData} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
+              <AreaChart data={isDemo ? monthlyData : []} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
                 <defs><linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#b7ef68" stopOpacity={0.24} /><stop offset="95%" stopColor="#b7ef68" stopOpacity={0} /></linearGradient><linearGradient id="expenseFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#879487" stopOpacity={0.17} /><stop offset="95%" stopColor="#879487" stopOpacity={0} /></linearGradient></defs>
                 <CartesianGrid vertical={false} stroke="#252b27" strokeDasharray="3 5" />
                 <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#778078', fontSize: 11 }} dy={10} />
@@ -75,7 +80,7 @@ export default function Dashboard({ onAddTransaction, onNavigate, search, period
           <div className="panel-heading"><div><span className="eyebrow">WHERE IT GOES</span><h3>Expense breakdown</h3></div><span className="more-mark" aria-hidden="true">···</span></div>
           <div className="donut-wrap">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart><Pie data={spendingCategories} dataKey="amount" nameKey="name" innerRadius={69} outerRadius={93} paddingAngle={3} stroke="none" cornerRadius={4}>{spendingCategories.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip content={<SpendingTooltip />} /></PieChart>
+              <PieChart><Pie data={isDemo ? spendingCategories : []} dataKey="amount" nameKey="name" innerRadius={69} outerRadius={93} paddingAngle={3} stroke="none" cornerRadius={4}>{(isDemo ? spendingCategories : []).map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie>{isDemo && <Tooltip content={<SpendingTooltip />} />}</PieChart>
             </ResponsiveContainer>
             <div className="donut-center"><small>TOTAL SPENT</small><strong>{formatCurrency(monthlyExpenses)}</strong><span>this month</span></div>
           </div>
@@ -90,7 +95,7 @@ export default function Dashboard({ onAddTransaction, onNavigate, search, period
         <div className="right-stack">
           <article className="panel budget-panel">
             <div className="panel-heading"><div><span className="eyebrow">A LITTLE STRUCTURE</span><h3>Budget overview</h3></div><button className="text-link" onClick={() => onNavigate('Budgets')}>See all <ArrowRight size={14} /></button></div>
-            <div className="budget-list">{budgets.map((budget) => <BudgetCard key={budget.name} budget={budget} />)}</div>
+            <div className="budget-list">{isDemo ? budgets.map((budget) => <BudgetCard key={budget.name} budget={budget} />) : <div className="empty-hint">No budgets created</div>}</div>
             <div className="budget-total"><span>Monthly budget used</span><strong>64%</strong></div>
           </article>
           <article className="goal-highlight">

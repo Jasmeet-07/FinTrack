@@ -3,9 +3,11 @@ import { CirclePlus, Ellipsis, Lightbulb, PieChart, TrendingUp } from 'lucide-re
 import BudgetCard from '../components/BudgetCard.jsx'
 import { budgets as initialBudgets } from '../data/demoData.js'
 import { formatCurrency } from '../utils/formatCurrency.js'
+import { useFinance } from '../context/useFinance.js'
 
 export default function Budgets({ notify }) {
-  const [items, setItems] = useState(initialBudgets)
+  const { mode } = useFinance()
+  const [items, setItems] = useState(mode === 'demo' ? initialBudgets : [])
   function addBudget() {
     const name = window.prompt('What would you like to budget for?')
     if (!name?.trim()) return
