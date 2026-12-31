@@ -520,7 +520,7 @@
 .welcome-footer .welcome-brand-mark { width: 21px; height: 21px; border-radius: 7px; }
 .welcome-footer .welcome-brand-mark i { top: 6px; left: 6px; width: 10px; height: 2px; }
 .welcome-footer .welcome-brand-mark i + i { top: 11px; left: 7px; width: 8px; }
-.welcome-footer > span:nth-child(2) { flex: 1; color: #768177; font-size: 8px; }
+.welcome-footer > span:nth-child(2) { flex: 1; color: #768177; font-size: 11px; }
 .welcome-footer > button { display: inline-flex; align-items: center; gap: 6px; border: 0; color: #a9c98b; background: transparent; font-size: 8px; cursor: pointer; }
 .welcome-footer > button:hover { color: var(--lime); }
 .welcome-modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 18px; background: #050705cc; backdrop-filter: blur(7px); }
@@ -801,7 +801,7 @@
   .highlight-item h3 { font-size: 9px; }
   .highlight-item p { font-size: 8px; }
   .welcome-footer { flex-wrap: wrap; gap: 7px 10px; padding: 13px 0; }
-  .welcome-footer > span:nth-child(2) { flex-basis: calc(100% - 130px); }
+  .welcome-footer > span:nth-child(2) { flex-basis: calc(100% - 130px); font-size: 10px; }
   .welcome-footer > button { margin-left: auto; }
   .welcome-auth-card { padding: 22px 18px; }
 }
