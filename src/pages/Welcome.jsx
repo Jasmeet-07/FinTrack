@@ -23,7 +23,7 @@ const termsSections = [
   ['16. Governing Law', 'These Terms are governed by the laws of India, subject to applicable legal requirements and jurisdictional rules.'],
 ]
 
-function TermsDialog({ onClose }) {
+function TermsDialog({ onClose, onAccept }) {
   useEffect(() => {
     function closeOnEscape(event) {
       if (event.key === 'Escape') onClose()
@@ -51,7 +51,7 @@ function TermsDialog({ onClose }) {
           ))}
           <section><h3>17. Contact Information</h3><p>For questions or support, contact <a href="mailto:finsight.verify4you@gmail.com">finsight.verify4you@gmail.com</a> or visit <a href="https://www.jasmeet.cv" target="_blank" rel="noreferrer">jasmeet.cv</a>.</p></section>
         </div>
-        <button className="welcome-primary terms-close-button" type="button" onClick={onClose}>I understand</button>
+        <button className="welcome-primary terms-close-button" type="button" onClick={onAccept}>I understand</button>
       </section>
     </div>,
     document.body,
@@ -78,6 +78,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [termsRead, setTermsRead] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
@@ -224,7 +225,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
           {mode === 'signin' && passwordField('password', password, setPassword, 'Enter your password')}
           {isReset && passwordField('password', password, setPassword, 'Create a strong password')}
           {mode === 'signin' && <div className="auth-options"><label className="auth-checkbox"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} /> Remember me</label><button type="button" onClick={() => changeMode('forgot')}>Forgot password?</button></div>}
-          {isSignup && <div className="auth-terms-row"><label className="auth-checkbox"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> I agree to the</label><button type="button" className="auth-terms-link" onClick={() => setTermsOpen(true)}>Terms and Conditions</button></div>}
+          {isSignup && <div className="auth-terms-row"><label className="auth-checkbox"><input type="checkbox" checked={termsAccepted} disabled={!termsRead} onChange={(event) => setTermsAccepted(event.target.checked)} required /> I agree to the</label><button type="button" className="auth-terms-link" onClick={() => setTermsOpen(true)}>Terms and Conditions</button></div>}
           {mode === 'signin' && (import.meta.env.VITE_TURNSTILE_SITE_KEY
             ? <div id="turnstile-widget" className="turnstile-widget" />
             : <div className="auth-demo-captcha" role="alert">Cloudflare Turnstile is not configured. Login is blocked.</div>)}
@@ -237,7 +238,14 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
         <p className="auth-switch">{isSignup ? 'Already have an account?' : 'New to FinTrack?'} <button type="button" onClick={() => changeMode(isSignup ? 'signin' : 'signup')}>{isSignup ? 'Sign in' : 'Create an account'}</button></p>
         <button className="auth-demo-link" onClick={onEnterDemo}>Explore the demo instead <ArrowRight size={14} /></button>
         <p className="auth-privacy"><LockKeyhole size={12} /> Your credentials are sent securely to FinTrack.</p>
-        {termsOpen && <TermsDialog onClose={() => setTermsOpen(false)} />}
+        {termsOpen && <TermsDialog
+          onClose={() => setTermsOpen(false)}
+          onAccept={() => {
+            setTermsRead(true)
+            setTermsAccepted(true)
+            setTermsOpen(false)
+          }}
+        />}
       </section>
     </div>,
     document.body,

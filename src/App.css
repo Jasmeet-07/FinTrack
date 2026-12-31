@@ -564,6 +564,7 @@
 .auth-options button { padding: 0; border: 0; color: var(--lime); background: transparent; font-size: 9px; cursor: pointer; }
 .auth-checkbox { display: flex !important; grid-template-columns: none; grid-auto-flow: column; align-items: center; justify-content: start; gap: 8px !important; cursor: pointer; }
 .auth-checkbox input { width: 15px; height: 15px; accent-color: var(--lime); }
+.auth-checkbox input:disabled { cursor: not-allowed; opacity: .45; }
 .auth-terms-row { display: flex; align-items: center; min-height: 24px; }
 .auth-terms-row .auth-checkbox { display: inline-flex !important; }
 .auth-terms-link { margin-left: 4px; padding: 0; border: 0; color: var(--lime); background: transparent; font-size: 9px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
