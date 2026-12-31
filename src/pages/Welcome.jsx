@@ -155,6 +155,9 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
     try {
       if (isSignup) {
         if (!email.trim() && !mobile.trim()) throw new Error('Provide an email address or mobile number.')
+        if (mobile.trim() && !/^[6-9]\d{9}$/.test(mobile.replace(/\D/g, ''))) {
+          throw new Error('Enter a valid 10-digit Indian mobile number.')
+        }
         if (password !== confirmPassword) throw new Error('Passwords do not match.')
         const { data } = await api.post('/auth/register', {
           fullName, email, mobile, countryCode: '+91', password, confirmPassword, termsAccepted,
@@ -215,7 +218,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
         <form className="auth-form" onSubmit={handleSubmit}>
           {isSignup && <label>Full name<input name="name" type="text" autoComplete="name" placeholder="Jordan Davis" value={fullName} onChange={(event) => setFullName(event.target.value)} required /></label>}
           {isSignup && <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@gmail.com" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
-          {isSignup && <label>Mobile number<div className="auth-mobile-row"><select aria-label="Country code" defaultValue="+91"><option value="+91">+91</option></select><input name="mobile" type="tel" inputMode="tel" placeholder="98765 43210" value={mobile} onChange={(event) => setMobile(event.target.value)} /></div></label>}
+          {isSignup && <label>Mobile number<div className="auth-mobile-row"><select aria-label="Country code" defaultValue="+91"><option value="+91">+91</option></select><input name="mobile" type="tel" inputMode="tel" maxLength={10} pattern="[6-9][0-9]{9}" placeholder="98765 43210" value={mobile} onChange={(event) => setMobile(event.target.value.replace(/\D/g, '').slice(0, 10))} /></div></label>}
           {!isSignup && !isVerify && (isForgot || isReset) && <label>Email or mobile number<input name="identifier" type="text" autoComplete="username" placeholder="you@example.com or +91..." value={identifier} onChange={(event) => setIdentifier(event.target.value)} required /></label>}
           {!isSignup && !isVerify && !isForgot && !isReset && <label>Email or mobile number<input name="identifier" type="text" autoComplete="username" placeholder="you@example.com or +91..." value={identifier} onChange={(event) => setIdentifier(event.target.value)} required /></label>}
           {isReset && <label>Reset code<input name="code" type="text" inputMode="numeric" maxLength={6} pattern="[0-9]{6}" placeholder="6-digit code" value={resetCode} onChange={(event) => setResetCode(event.target.value)} required /></label>}
