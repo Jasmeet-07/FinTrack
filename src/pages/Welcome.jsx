@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowRight, ArrowUpRight, Check, CircleCheck, Eye, EyeOff, Fingerprint, LockKeyhole, Plus, Sparkles, Wallet, X } from 'lucide-react'
 import { demoCredentials } from '../data/demoCredentials.js'
 import api from '../services/api.js'
@@ -27,11 +28,16 @@ function TermsDialog({ onClose }) {
     function closeOnEscape(event) {
       if (event.key === 'Escape') onClose()
     }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnEscape)
+    }
   }, [onClose])
 
-  return (
+  return createPortal(
     <div className="welcome-modal-backdrop terms-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="terms-dialog" role="dialog" aria-modal="true" aria-labelledby="terms-title">
         <button className="welcome-modal-close" onClick={onClose} aria-label="Close Terms and Conditions"><X size={18} /></button>
@@ -47,7 +53,8 @@ function TermsDialog({ onClose }) {
         </div>
         <button className="welcome-primary terms-close-button" type="button" onClick={onClose}>I understand</button>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -87,8 +94,13 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
     function closeOnEscape(event) {
       if (event.key === 'Escape') onClose()
     }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnEscape)
+    }
   }, [onClose])
 
   useEffect(() => {
@@ -191,7 +203,7 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
     </div></label>
   )
 
-  return (
+  return createPortal(
     <div className="welcome-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="welcome-auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="welcome-modal-close" onClick={onClose} aria-label="Close authentication dialog"><X size={18} /></button>
@@ -227,7 +239,8 @@ function AuthDialog({ mode, onClose, onModeChange, onEnterDemo, onAuthenticated 
         <p className="auth-privacy"><LockKeyhole size={12} /> Your credentials are sent securely to FinTrack.</p>
         {termsOpen && <TermsDialog onClose={() => setTermsOpen(false)} />}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
