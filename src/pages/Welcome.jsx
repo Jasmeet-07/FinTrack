@@ -301,7 +301,7 @@ export default function Welcome({ onEnterDemo, onAuthenticated }) {
         <article className="highlight-item" id="privacy"><span className="highlight-icon blue"><LockKeyhole size={19} /></span><h3>Your money stays yours</h3><p>Explore the sample dashboard without linking a bank account.</p></article>
       </section>
 
-      <footer className="welcome-footer"><Brand /><span>Made for a more mindful money life.</span><button onClick={() => setAuthMode('signup')}>Start with FinTrack <Plus size={14} /></button></footer>
+      <footer className="welcome-footer"><Brand /><span>Made with love by Jasmeet and GANG</span><button onClick={() => setAuthMode('signup')}>Start with FinTrack <Plus size={14} /></button></footer>
       {authMode && <AuthDialog key={authMode} mode={authMode} onClose={() => setAuthMode('')} onModeChange={setAuthMode} onEnterDemo={onEnterDemo} onAuthenticated={onAuthenticated} />}
     </main>
   )
